@@ -9,9 +9,19 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Ahmed Mahmoud Hassan — Flutter Developer">
 <meta property="og:description" content="Cross-platform iOS &amp; Android apps with Flutter, Clean Architecture, Bloc and Firebase.">
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Ahmed Mahmoud Hassan — Flutter Developer">
+<meta name="twitter:description" content="Cross-platform iOS &amp; Android apps with Flutter, Clean Architecture, Bloc and Firebase.">
+<meta name="twitter:image" content="https://YOUR-SITE.com/og-image.png">
+<meta property="og:url" content="https://YOUR-SITE.com/">
+<meta property="og:image" content="https://YOUR-SITE.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Ahmed Mahmoud Hassan, Flutter Developer">
+<link rel="canonical" href="https://YOUR-SITE.com/">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Person", "name": "Ahmed Mahmoud Hassan", "jobTitle": "Flutter Developer", "url": "https://YOUR-SITE.com/", "email": "ahmedrosea20@gmail.com", "worksFor": {"@type": "Organization", "name": "The Arab Contractors"}, "alumniOf": {"@type": "CollegeOrUniversity", "name": "Benha University"}, "address": {"@type": "PostalAddress", "addressLocality": "Giza", "addressCountry": "EG"}, "sameAs": ["https://github.com/ahmedmahmoud-softwaredev", "https://www.linkedin.com/in/ahmed-mahmoud-abaa771a7/"], "knowsAbout": ["Flutter", "Dart", "Clean Architecture", "MVVM", "Bloc", "Firebase"]}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B0E14'/%3E%3Ctext x='16' y='22' font-size='17' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='%23FF8A4C'%3EA%3C/text%3E%3C/svg%3E">
-<script>document.documentElement.classList.add('js')</script>
+<script>document.documentElement.classList.add('js');try{if(sessionStorage.getItem('ah-intro'))document.documentElement.classList.add('seen');if(localStorage.getItem('ah-motion')==='off')document.documentElement.classList.add('no-motion')}catch(e){}</script>
 <meta name="description" content="Flutter developer building cross-platform iOS & Android apps. Clean Architecture, Bloc, Firebase.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -22,7 +32,7 @@
 </head>
 <body data-theme="dark">
 
-<div id="loader" aria-hidden="true"><div class="ld-inner"><span class="ld-name">Ahmed Mahmoud</span><span class="ld-count"><i id="ld-num">0</i>%</span></div></div>
+<div id="loader" aria-hidden="true"><div class="ld-cols"><i></i><i></i><i></i><i></i><i></i></div><div class="ld-inner"><span class="ld-name"></span><span class="ld-role">Flutter Developer · Mobile Apps</span></div><div class="ld-foot"><span class="ld-count"><i id="ld-num">0</i><em>%</em></span><span class="ld-line"><b></b></span></div></div>
 <a class="skip" href="#main">Skip to content</a>
 <div class="bg-grid" aria-hidden="true"></div>
 <div class="aurora" aria-hidden="true"><i></i></div>
@@ -42,6 +52,8 @@
       <button class="theme-btn" id="theme-toggle" aria-label="Toggle light and dark theme">
         <svg id="icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
       </button>
+      <button class="lang-btn" id="lang-toggle" type="button" lang="ar">عربي</button>
+      <button class="motion-btn" id="motion-toggle" type="button"></button>
       <button class="menu-toggle" id="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
       <a href="#contact" class="btn-nav-cta">Let's talk</a>
     </div>
@@ -342,7 +354,9 @@
         <div class="form-field"><label for="cf-name">Name</label><input id="cf-name" name="name" type="text" autocomplete="name" required></div>
         <div class="form-field"><label for="cf-email">Email</label><input id="cf-email" name="email" type="email" autocomplete="email" required></div>
         <div class="form-field"><label for="cf-msg">Message</label><textarea id="cf-msg" required></textarea></div>
-        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">Send message</button>
+        <input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">Send message</button>
+      <p class="form-status" role="status" aria-live="polite"></p>
       </form>
     </div>
   </div>
@@ -368,6 +382,7 @@
 <div id="toast" role="status"></div>
 
 
+<script defer src="i18n-ar.js"></script>
 <script defer src="lenis.min.js"></script>
 <script defer src="script.js"></script>
 </body>

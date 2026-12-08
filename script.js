@@ -1,5 +1,55 @@
+/* ---------- preferences: language, motion, first-visit intro ---------- */
+const store = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
+};
+const lang = (store.get('ah-lang') === 'ar' && window.AR) ? 'ar' : 'en';
+const motionOff = store.get('ah-motion') === 'off';
+let introSeen = false;
+try{ introSeen = !!sessionStorage.getItem('ah-intro'); }catch(e){}
+const introDelay = introSeen ? .15 : 2.5;
+const tr = s => (lang === 'ar' && window.AR[s]) || s;
+
+if(lang === 'ar'){
+  const html = document.documentElement;
+  html.lang = 'ar'; html.dir = 'rtl';
+  const font = document.createElement('link');
+  font.rel = 'stylesheet'; font.href = 'https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap';
+  document.head.appendChild(font);
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while(walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(n=>{
+    if(n.parentElement.closest('script,style')) return;
+    const t = n.nodeValue.replace(/\s+/g, ' ').trim();
+    if(t && window.AR[t]) n.nodeValue = window.AR[t];
+  });
+  document.querySelectorAll('[aria-label],[placeholder],[alt]').forEach(el=>{
+    ['aria-label', 'placeholder', 'alt'].forEach(k=>{ const v = el.getAttribute(k); if(v && window.AR[v]) el.setAttribute(k, window.AR[v]); });
+  });
+  document.title = window.AR['__title'];
+}
+
+(function(){
+  const lb = document.getElementById('lang-toggle'), mb = document.getElementById('motion-toggle');
+  const PAUSE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+  const PLAY = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5v14l12-7z"/></svg>';
+  if(lb){
+    lb.textContent = lang === 'ar' ? 'EN' : 'عربي';
+    if(lang === 'ar') lb.lang = 'en';
+    lb.setAttribute('aria-label', tr('Switch language'));
+    lb.addEventListener('click', ()=>{ store.set('ah-lang', lang === 'ar' ? 'en' : 'ar'); location.reload(); });
+  }
+  if(mb){
+    mb.innerHTML = motionOff ? PLAY : PAUSE;
+    mb.setAttribute('aria-pressed', String(!motionOff));
+    mb.setAttribute('aria-label', tr(motionOff ? 'Turn animations on' : 'Turn animations off'));
+    mb.addEventListener('click', ()=>{ store.set('ah-motion', motionOff ? 'on' : 'off'); location.reload(); });
+  }
+})();
+
 /* ---------- theme toggle ---------- */
-const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches || motionOff;
 const root = document.body;
 const themeBtn = document.getElementById('theme-toggle');
 const iconMoon = document.getElementById('icon-moon');
@@ -34,7 +84,7 @@ totop.addEventListener('click', ()=>{ window.__lenis ? window.__lenis.scrollTo(0
 /* ---------- copy email ---------- */
 document.getElementById('copy-email').addEventListener('click', ()=>{
   const email = document.getElementById('email-val').textContent;
-  (navigator.clipboard?.writeText(email) ?? Promise.reject()).then(showToast('Email copied to clipboard'), showToast('Copy failed. Select the address instead.'));
+  (navigator.clipboard?.writeText(email) ?? Promise.reject()).then(showToast(tr('Email copied to clipboard')), showToast(tr('Copy failed. Select the address instead.')));
 });
 function showToast(msg){
   return function(){
@@ -45,16 +95,36 @@ function showToast(msg){
   }
 }
 
-/* ---------- contact form (mailto fallback, no backend) ---------- */
-document.getElementById('contact-form').addEventListener('submit', function(e){
+/* ---------- contact form: sends through FormSubmit, falls back to the visitor's email app ---------- */
+const FORM_ENDPOINT = 'https://formsubmit.co/ajax/ahmedrosea20@gmail.com';
+document.getElementById('contact-form').addEventListener('submit', async function(e){
   e.preventDefault();
+  const form = this;
+  if(form.querySelector('[name="_honey"]').value) return;
+  const btn = form.querySelector('button[type="submit"],button'), status = form.querySelector('.form-status');
   const name = document.getElementById('cf-name').value;
   const email = document.getElementById('cf-email').value;
   const msg = document.getElementById('cf-msg').value;
-  const subject = encodeURIComponent('Portfolio contact from ' + name);
-  const body = encodeURIComponent(msg + '\n\n— ' + name + ' (' + email + ')');
-  window.location.href = 'mailto:ahmedrosea20@gmail.com?subject=' + subject + '&body=' + body;
-  showToast('Opening your email client…')();
+  btn.disabled = true;
+  status.className = 'form-status'; status.textContent = tr('Sending…');
+  try{
+    const res = await fetch(FORM_ENDPOINT, {
+      method:'POST',
+      headers:{'Content-Type':'application/json', 'Accept':'application/json'},
+      body:JSON.stringify({name, email, message:msg, _subject:'Portfolio contact from ' + name, _replyto:email, _captcha:'false'})
+    });
+    const out = await res.json();
+    if(!res.ok || String(out.success) !== 'true') throw new Error('send failed');
+    form.reset();
+    status.classList.add('ok'); status.textContent = tr('Thanks! Your message was sent.');
+  }catch(err){
+    status.classList.add('err'); status.textContent = tr("Couldn't send directly. Opening your email app…");
+    setTimeout(()=>{
+      window.location.href = 'mailto:ahmedrosea20@gmail.com?subject=' + encodeURIComponent('Portfolio contact from ' + name) + '&body=' + encodeURIComponent(msg + '\n\n— ' + name + ' (' + email + ')');
+    }, 1200);
+  }finally{
+    btn.disabled = false;
+  }
 });
 
 /* ---------- phone screen cycling ---------- */
@@ -90,7 +160,7 @@ if(window.gsap && window.ScrollTrigger && !reduceMotion){
   });
 
   // hero entrance sequence
-  gsap.timeline({delay:1.9})
+  gsap.timeline({delay:introDelay})
     .from('.hero-eyebrow', {opacity:0, y:16, duration:.6, ease:'expo.out'})
     .from('.hero-desc', {opacity:0, y:18, duration:.6, ease:'expo.out'}, '-=.4')
     .from('.hero-actions', {opacity:0, y:16, duration:.6, ease:'expo.out'}, '-=.35')
@@ -112,7 +182,7 @@ const navLinks = document.getElementById('nav-links');
 function setMenu(open){
   navLinks.classList.toggle('open', open);
   menuBtn.setAttribute('aria-expanded', String(open));
-  menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  menuBtn.setAttribute('aria-label', tr(open ? 'Close menu' : 'Open menu'));
 }
 menuBtn.addEventListener('click', ()=> setMenu(!navLinks.classList.contains('open')));
 navLinks.addEventListener('click', e=>{ if(e.target.closest('a')) setMenu(false); });
@@ -210,13 +280,27 @@ navMap.forEach((_, id)=>{ const s = document.getElementById(id); if(s) spy.obser
   if(reduceMotion || !window.gsap){ if(loader) loader.remove(); return; }
   const lenis = window.__lenis;
 
-  if(loader){
+  if(loader && introSeen){ loader.remove(); }
+  else if(loader){
+    try{ sessionStorage.setItem('ah-intro', '1'); }catch(e){}
     const num = document.getElementById('ld-num'), o = {v:0};
+    const nameEl = loader.querySelector('.ld-name');
     if(lenis) lenis.stop();
+    const letters = (lang === 'ar' ? ['أحمد', 'محمود'] : [...'Ahmed Mahmoud']).map(ch=>{
+      const w = document.createElement('span'), n = document.createElement('span');
+      w.className = 'w'; n.className = 'wi'; n.textContent = ch === ' ' ? '\u00a0' : ch;
+      w.appendChild(n); nameEl.appendChild(w); return n;
+    });
+    gsap.set(letters, {yPercent:115});
+    gsap.set('.ld-role', {opacity:0, y:10});
     gsap.timeline({onComplete:()=>{ loader.remove(); if(lenis) lenis.start(); }})
-      .to(o, {v:100, duration:1.1, ease:'power2.inOut', onUpdate:()=>{ num.textContent = Math.round(o.v); }})
-      .to('.ld-inner', {yPercent:-30, opacity:0, duration:.5, ease:'power3.in'}, '+=.05')
-      .to(loader, {yPercent:-100, duration:.9, ease:'expo.inOut'}, '-=.2');
+      .to(letters, {yPercent:0, duration:1.1, stagger:.045, ease:'expo.out'}, 0)
+      .to('.ld-role', {opacity:1, y:0, duration:.9, ease:'expo.out'}, .5)
+      .to(o, {v:100, duration:1.6, ease:'power2.inOut', onUpdate:()=>{ num.textContent = Math.round(o.v); }}, 0)
+      .to('.ld-line b', {scaleX:1, duration:1.6, ease:'power2.inOut'}, 0)
+      .to(letters, {yPercent:-115, duration:.6, stagger:.025, ease:'power3.in'}, 1.75)
+      .to('.ld-role,.ld-foot', {opacity:0, duration:.4, ease:'power2.in'}, 1.75)
+      .to('.ld-cols i', {yPercent:-100, duration:1, stagger:{each:.08, from:'center'}, ease:'expo.inOut'}, 2.15);
   }
 
   function splitWords(el){
@@ -235,7 +319,7 @@ navMap.forEach((_, id)=>{ const s = document.getElementById(id); if(s) spy.obser
 
   const heroWords = splitWords(document.querySelector('.hero-title'));
   gsap.set(heroWords, {yPercent:115});
-  gsap.to(heroWords, {yPercent:0, duration:1.3, stagger:.09, ease:'expo.out', delay:1.9});
+  gsap.to(heroWords, {yPercent:0, duration:1.3, stagger:.09, ease:'expo.out', delay:introDelay});
 
   if(window.ScrollTrigger){
     document.querySelectorAll('.section-title').forEach(t=>{
@@ -248,9 +332,18 @@ navMap.forEach((_, id)=>{ const s = document.getElementById(id); if(s) spy.obser
       ScrollTrigger.create({trigger:card, start:'top 85%', once:true,
         onEnter:()=> gsap.from(card.querySelectorAll('.chip'), {opacity:0, y:12, scale:.9, duration:.7, stagger:.04, delay:.25, ease:'back.out(1.6)'})});
     });
-    const heroTrig = {trigger:'#hero', start:'top top', end:'bottom top', scrub:true};
-    gsap.to('.phone-wrap', {yPercent:-10, ease:'none', scrollTrigger:heroTrig});
-    gsap.to('.hero-grid', {opacity:.2, scale:.97, ease:'none', scrollTrigger:heroTrig});
+    // hero scroll effect: computed from the scroll position on every frame, so no stale state survives a resize
+    const heroGrid = document.querySelector('.hero-grid'), phoneWrap = document.querySelector('.phone-wrap');
+    const heroFx = ()=>{
+      if(window.innerWidth <= 900){ heroGrid.style.opacity = ''; heroGrid.style.transform = ''; phoneWrap.style.transform = ''; return; }
+      const p = gsap.utils.clamp(0, 1, window.scrollY / Math.max(1, document.getElementById('hero').offsetHeight));
+      heroGrid.style.opacity = String(1 - .7*p);
+      heroGrid.style.transform = 'scale(' + (1 - .03*p) + ')';
+      phoneWrap.style.transform = 'translateY(' + (-10*p) + '%)';
+    };
+    window.addEventListener('scroll', heroFx, {passive:true});
+    window.addEventListener('resize', heroFx);
+    heroFx();
   }
 
   if(lenis){
@@ -336,7 +429,7 @@ navMap.forEach((_, id)=>{ const s = document.getElementById(id); if(s) spy.obser
   const dots = new Map();
   secs.forEach(s=>{
     const li = document.createElement('li'), a = document.createElement('a');
-    a.href = '#' + s.id; a.dataset.label = s.id === 'hero' ? 'Intro' : s.id.charAt(0).toUpperCase() + s.id.slice(1);
+    a.href = '#' + s.id; a.dataset.label = tr(s.id === 'hero' ? 'Intro' : s.id.charAt(0).toUpperCase() + s.id.slice(1));
     a.setAttribute('aria-label', a.dataset.label);
     li.appendChild(a); ul.appendChild(li); dots.set(s.id, a);
   });
@@ -361,7 +454,7 @@ navMap.forEach((_, id)=>{ const s = document.getElementById(id); if(s) spy.obser
     if(cta){
       const text = cta.textContent;
       cta.textContent = '';
-      [...text].forEach(ch=>{
+      (lang === 'ar' ? text.split(' ') : [...text]).forEach(ch=>{
         const w = document.createElement('span'), n = document.createElement('span');
         w.className = 'w'; n.className = 'wi'; n.textContent = ch === ' ' ? '\u00a0' : ch;
         w.appendChild(n); cta.appendChild(w);
@@ -389,7 +482,7 @@ document.querySelectorAll('.cert-item[data-url]').forEach(li=>{
   if(!url) return;
   const link = document.createElement('a');
   link.className = 'cert-link'; link.href = url; link.target = '_blank'; link.rel = 'noopener noreferrer';
-  link.setAttribute('aria-label', li.querySelector('.cert-name').textContent + ', view certificate (opens in a new tab)');
+  link.setAttribute('aria-label', li.querySelector('.cert-name').textContent + ', ' + tr('view certificate (opens in a new tab)'));
   while(li.firstChild) link.appendChild(li.firstChild);
   const arrow = document.createElement('span');
   arrow.className = 'cert-arrow'; arrow.setAttribute('aria-hidden', 'true'); arrow.textContent = '\u2197';

@@ -96,7 +96,10 @@ function showToast(msg){
 }
 
 /* ---------- contact form: sends through FormSubmit, falls back to the visitor's email app ---------- */
-const FORM_ENDPOINT = 'https://formsubmit.co/ajax/ahmedrosea20@gmail.com';
+// Option A (default): FormSubmit, needs a one-time activation email.
+// Option B: paste a free access key from web3forms.com below and it is used instead (no activation, works where FormSubmit is blocked).
+const WEB3FORMS_KEY = 'aca6ee58-c515-42a0-9354-ac9e5b94a374';
+const FORM_ENDPOINT = WEB3FORMS_KEY ? 'https://api.web3forms.com/submit' : 'https://formsubmit.co/ajax/ahmedrosea20@gmail.com';
 document.getElementById('contact-form').addEventListener('submit', async function(e){
   e.preventDefault();
   const form = this;
@@ -106,22 +109,29 @@ document.getElementById('contact-form').addEventListener('submit', async functio
   const email = document.getElementById('cf-email').value;
   const msg = document.getElementById('cf-msg').value;
   btn.disabled = true;
+  let out = null;
   status.className = 'form-status'; status.textContent = tr('Sending…');
   try{
     const res = await fetch(FORM_ENDPOINT, {
       method:'POST',
       headers:{'Content-Type':'application/json', 'Accept':'application/json'},
-      body:JSON.stringify({name, email, message:msg, _subject:'Portfolio contact from ' + name, _replyto:email, _captcha:'false'})
+      body:JSON.stringify(WEB3FORMS_KEY
+        ? {access_key:WEB3FORMS_KEY, name, email, message:msg, subject:'Portfolio contact from ' + name}
+        : {name, email, message:msg, _subject:'Portfolio contact from ' + name, _replyto:email, _captcha:'false'})
     });
-    const out = await res.json();
+    out = await res.json();
     if(!res.ok || String(out.success) !== 'true') throw new Error('send failed');
     form.reset();
     status.classList.add('ok'); status.textContent = tr('Thanks! Your message was sent.');
   }catch(err){
-    status.classList.add('err'); status.textContent = tr("Couldn't send directly. Opening your email app…");
-    setTimeout(()=>{
-      window.location.href = 'mailto:ahmedrosea20@gmail.com?subject=' + encodeURIComponent('Portfolio contact from ' + name) + '&body=' + encodeURIComponent(msg + '\n\n— ' + name + ' (' + email + ')');
-    }, 1200);
+    console.error('Contact form error:', err, out);
+    const reason = out && out.message ? ' (' + out.message + ')' : '';
+    status.classList.add('err');
+    status.textContent = tr("Couldn't send your message. Please email me directly:") + reason + ' ';
+    const mail = document.createElement('a');
+    mail.href = 'mailto:ahmedrosea20@gmail.com?subject=' + encodeURIComponent('Portfolio contact from ' + name) + '&body=' + encodeURIComponent(msg + '\n\n— ' + name + ' (' + email + ')');
+    mail.textContent = tr('Open email app');
+    status.appendChild(mail);
   }finally{
     btn.disabled = false;
   }

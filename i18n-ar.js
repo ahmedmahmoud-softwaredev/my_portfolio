@@ -120,5 +120,7 @@ window.AR = {
  ". Live demos and store links will be added as they go public.": ". ستُضاف العروض التجريبية وروابط المتاجر فور نشرها.",
  "Ahmed Mahmoud Hassan": "أحمد محمود حسن",
  "Ahmed Mahmoud": "أحمد محمود",
- "view certificate (opens in a new tab)": "عرض الشهادة (تُفتح في نافذة جديدة)"
+ "view certificate (opens in a new tab)": "عرض الشهادة (تُفتح في نافذة جديدة)",
+ "Couldn't send your message. Please email me directly:": "تعذّر إرسال رسالتك. يُرجى مراسلتي مباشرة:",
+ "Open email app": "افتح تطبيق البريد"
 };

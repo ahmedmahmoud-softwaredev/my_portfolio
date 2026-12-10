@@ -98,7 +98,7 @@ function showToast(msg){
 /* ---------- contact form: sends through FormSubmit, falls back to the visitor's email app ---------- */
 // Option A (default): FormSubmit, needs a one-time activation email.
 // Option B: paste a free access key from web3forms.com below and it is used instead (no activation, works where FormSubmit is blocked).
-const WEB3FORMS_KEY = 'aca6ee58-c515-42a0-9354-ac9e5b94a374';
+const WEB3FORMS_KEY = '';
 const FORM_ENDPOINT = WEB3FORMS_KEY ? 'https://api.web3forms.com/submit' : 'https://formsubmit.co/ajax/ahmedrosea20@gmail.com';
 document.getElementById('contact-form').addEventListener('submit', async function(e){
   e.preventDefault();
